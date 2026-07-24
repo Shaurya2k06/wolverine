@@ -1,3 +1,5 @@
+using JasperFx.Events;
+
 namespace Wolverine.Runtime.Agents;
 
 /// <summary>
@@ -31,7 +33,24 @@ public interface IEventSubscriptionAgentFamily
     /// scopes a per-tenant rebuild. Returns <c>true</c> when a registered projection matched and the rebuild
     /// ran; <c>false</c> when no registered shard matches (so the caller can try the next family). See
     /// GH-3163.
+    ///
+    /// <para>When the same projection name is registered in more than one store and neither has a live
+    /// agent, this overload walks every store the family manages and rebuilds the first match — use
+    /// <see cref="TryRebuildRegisteredProjectionAsync(EventStoreIdentity, string, string?, CancellationToken)" />
+    /// to target a specific store. See GH-3618.</para>
     /// </summary>
     ValueTask<bool> TryRebuildRegisteredProjectionAsync(string shardIdentity, string? tenantId,
         CancellationToken token = default);
+
+    /// <summary>
+    /// Rebuild a REGISTERED projection in a <em>specific</em> store identified by
+    /// <paramref name="storeIdentity" />, addressed by its <paramref name="shardIdentity" /> (the JasperFx
+    /// <c>ShardName.Identity</c>, e.g. <c>"Trip:All"</c>). Same transient-rebuild behavior as
+    /// <see cref="TryRebuildRegisteredProjectionAsync(string, string?, CancellationToken)" />, but scoped to
+    /// one store so a multi-store host that registers the same projection name in more than one store
+    /// (e.g. primary + ancillary) rebuilds only the store the caller selected. Returns <c>false</c> when
+    /// the store is unknown to this family or no registered shard matches. See GH-3618.
+    /// </summary>
+    ValueTask<bool> TryRebuildRegisteredProjectionAsync(EventStoreIdentity storeIdentity, string shardIdentity,
+        string? tenantId, CancellationToken token = default);
 }

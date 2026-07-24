@@ -104,7 +104,20 @@ public class EventSubscriptionAgentFamily : IStaticAgentFamily, IEventSubscripti
 
         return false;
     }
-    
+
+    /// <inheritdoc />
+    public async ValueTask<bool> TryRebuildRegisteredProjectionAsync(EventStoreIdentity storeIdentity,
+        string shardIdentity, string? tenantId, CancellationToken token = default)
+    {
+        if (!_stores.TryFind(StoreKey(storeIdentity.ToString()), out var store))
+        {
+            return false;
+        }
+
+        return await store.TryRebuildRegisteredProjectionAsync(shardIdentity, tenantId, token)
+            .ConfigureAwait(false);
+    }
+
     public EventSubscriptionAgentFamily(IEnumerable<IEventStore> stores, IEnumerable<IObserver<ShardState>> observers)
     {
         _observers = observers.ToArray();
